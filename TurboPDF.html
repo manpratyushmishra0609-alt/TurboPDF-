@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TurboPDF Convertor</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.14.305/pdf.min.js"></script>
+
+<style>
+body{
+margin:0;
+font-family:Segoe UI;
+background:linear-gradient(135deg,#0f2027,#203a43,#000);
+color:white;
+text-align:center;
+overflow-x:hidden;
+}
+
+/* Floating Background Emojis */
+.bg-emoji{
+position:fixed;
+font-size:22px;
+opacity:0.05;
+animation:float 22s linear infinite;
+}
+@keyframes float{
+0%{transform:translateY(100vh) rotate(0deg);}
+100%{transform:translateY(-100vh) rotate(360deg);}
+}
+
+/* Splash Screen */
+#splash{
+position:fixed;
+width:100%;
+height:100%;
+background:#000;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+z-index:999;
+}
+
+.ball{
+font-size:55px;
+animation:spin 2s linear infinite;
+}
+
+@keyframes spin{
+0%{transform:rotate(0deg);}
+100%{transform:rotate(360deg);}
+}
+
+.bat{
+font-size:45px;
+margin-top:10px;
+animation:swing 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes swing{
+0%{transform:rotate(-25deg);}
+100%{transform:rotate(25deg);}
+}
+
+.app-title{
+margin-top:15px;
+font-size:26px;
+letter-spacing:2px;
+}
+
+/* Main */
+.container{
+padding:25px;
+margin-top:80px;
+}
+
+h2{
+margin-bottom:5px;
+}
+
+.creator{
+font-size:17px;
+margin-bottom:18px;
+opacity:0.9;
+letter-spacing:1px;
+}
+
+canvas{
+max-width:100%;
+margin-top:15px;
+border-radius:12px;
+box-shadow:0 0 25px rgba(0,0,0,0.6);
+}
+
+button{
+padding:10px 22px;
+margin:8px;
+border:none;
+border-radius:8px;
+background:#0072ff;
+color:white;
+cursor:pointer;
+}
+
+button:hover{
+background:#00c6ff;
+}
+
+.motivation{
+margin-top:18px;
+font-size:14px;
+opacity:0.85;
+min-height:20px;
+}
+
+.footer{
+margin-top:25px;
+font-size:14px;
+opacity:0.7;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Floating Emojis -->
+<div class="bg-emoji" style="left:10%">🏏</div>
+<div class="bg-emoji" style="left:30%;animation-delay:4s;">⚾</div>
+<div class="bg-emoji" style="left:50%;animation-delay:8s;">🏏</div>
+<div class="bg-emoji" style="left:70%;animation-delay:2s;">⚾</div>
+<div class="bg-emoji" style="left:85%;animation-delay:6s;">🏏</div>
+
+<!-- Splash -->
+<div id="splash">
+<div class="ball">⚾</div>
+<div class="bat">🏏</div>
+<div class="app-title">TurboPDF Convertor</div>
+</div>
+
+<div class="container">
+
+<h2>TurboPDF Convertor</h2>
+<div class="creator">App Created by Pratyush Mishra</div>
+
+<input type="file" id="pdf-upload" accept="application/pdf">
+
+<br>
+
+<canvas id="pdf-render"></canvas>
+
+<br>
+
+<button onclick="prevPage()">Previous</button>
+<button onclick="nextPage()">Next</button>
+
+<div class="motivation" id="quote"></div>
+
+<div class="footer">
+Sponsored by Mohit Pandey
+</div>
+
+</div>
+
+<script>
+
+/* Splash Hide */
+setTimeout(()=>{
+document.getElementById("splash").style.display="none";
+},2500);
+
+/* PDF Logic */
+let pdfDoc=null,
+pageNum=1,
+pageIsRendering=false,
+pageNumIsPending=null;
+
+const scale=1.5,
+canvas=document.querySelector('#pdf-render'),
+ctx=canvas.getContext('2d');
+
+function renderPage(num){
+pageIsRendering=true;
+
+pdfDoc.getPage(num).then(page=>{
+const viewport=page.getViewport({scale});
+canvas.height=viewport.height;
+canvas.width=viewport.width;
+
+page.render({
+canvasContext:ctx,
+viewport:viewport
+}).promise.then(()=>{
+pageIsRendering=false;
+});
+});
+}
+
+function prevPage(){
+if(!pdfDoc || pageNum<=1)return;
+pageNum--;
+renderPage(pageNum);
+}
+
+function nextPage(){
+if(!pdfDoc || pageNum>=pdfDoc.numPages)return;
+pageNum++;
+renderPage(pageNum);
+}
+
+document.getElementById('pdf-upload').addEventListener('change',function(e){
+const file=e.target.files[0];
+if(!file || file.type!=='application/pdf'){
+alert("Please upload a valid PDF");
+return;
+}
+
+const reader=new FileReader();
+reader.onload=function(){
+const typedarray=new Uint8Array(this.result);
+
+pdfjsLib.getDocument(typedarray).promise.then(pdf=>{
+pdfDoc=pdf;
+pageNum=1;
+renderPage(pageNum);
+});
+};
+reader.readAsArrayBuffer(file);
+});
+
+/* Motivation */
+const quotes=[
+"Winners convert pressure into performance.",
+"Discipline builds empires.",
+"Execution beats intention.",
+"Focus like a champion.",
+"Greatness is engineered daily.",
+"Stay sharp. Stay unstoppable."
+];
+
+document.getElementById("quote").innerText=
+quotes[Math.floor(Math.random()*quotes.length)];
+
+</script>
+
+</body>
+</html>
